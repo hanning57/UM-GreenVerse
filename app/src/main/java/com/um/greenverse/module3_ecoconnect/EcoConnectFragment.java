@@ -1,66 +1,119 @@
 package com.um.greenverse.module3_ecoconnect;
 
 import android.os.Bundle;
-
-import androidx.fragment.app.Fragment;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.google.firebase.Timestamp;
 import com.um.greenverse.R;
+import com.um.greenverse.module3_ecoconnect.model.Event;
+import com.um.greenverse.module3_ecoconnect.repository.EventRepository;
 
-/**
- * A simple {@link Fragment} subclass.
- * Use the {@link EcoConnectFragment#newInstance} factory method to
- * create an instance of this fragment.
- */
 public class EcoConnectFragment extends Fragment {
 
-    // TODO: Rename parameter arguments, choose names that match
-    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-    private static final String ARG_PARAM1 = "param1";
-    private static final String ARG_PARAM2 = "param2";
-
-    // TODO: Rename and change types of parameters
-    private String mParam1;
-    private String mParam2;
+    private EventRepository eventRepository;
 
     public EcoConnectFragment() {
         // Required empty public constructor
     }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @param param1 Parameter 1.
-     * @param param2 Parameter 2.
-     * @return A new instance of fragment EcoConnectFragment.
-     */
-    // TODO: Rename and change types and number of parameters
-    public static EcoConnectFragment newInstance(String param1, String param2) {
-        EcoConnectFragment fragment = new EcoConnectFragment();
-        Bundle args = new Bundle();
-        args.putString(ARG_PARAM1, param1);
-        args.putString(ARG_PARAM2, param2);
-        fragment.setArguments(args);
-        return fragment;
+    @Override
+    public View onCreateView(
+            LayoutInflater inflater,
+            ViewGroup container,
+            Bundle savedInstanceState) {
+
+        return inflater.inflate(
+                R.layout.fragment_eco_connect,
+                container,
+                false
+        );
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (getArguments() != null) {
-            mParam1 = getArguments().getString(ARG_PARAM1);
-            mParam2 = getArguments().getString(ARG_PARAM2);
-        }
-    }
+    public void onViewCreated(
+            @NonNull View view,
+            @Nullable Bundle savedInstanceState) {
 
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_eco_connect, container, false);
+        super.onViewCreated(view, savedInstanceState);
+
+        eventRepository = new EventRepository();
+
+        Button testButton = view.findViewById(R.id.btnTestSaveEvent);
+        TextView resultText = view.findViewById(R.id.tvTestResult);
+
+        testButton.setOnClickListener(v -> {
+
+            testButton.setEnabled(false);
+            resultText.setText("Saving event...");
+
+            // Create test event
+            Event event = new Event();
+
+            event.setEventName("Test Green Campus Event");
+            event.setDescription("This is a test event for Firestore.");
+            event.setCategory("Environment");
+            event.setOrganiserId("test_organiser");
+            event.setVenue("Universiti Malaya");
+
+            Timestamp now = Timestamp.now();
+
+            event.setEventDate(now);
+            event.setStartTime(now);
+            event.setEndTime(
+                    new Timestamp(
+                            now.getSeconds() + 3600,
+                            now.getNanoseconds()
+                    )
+            );
+
+            event.setCapacity(50);
+            event.setRegisteredCount(0);
+            event.setStatus("Published");
+
+            event.setCreatedAt(now);
+            event.setUpdatedAt(now);
+
+            // Save event to Firestore
+            eventRepository.saveEvent(event)
+                    .addOnSuccessListener(unused -> {
+
+                        if (!isAdded()) return;
+
+                        resultText.setText("Event saved successfully!");
+
+                        Toast.makeText(
+                                requireContext(),
+                                "Firestore Save Successful!",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        testButton.setEnabled(true);
+                    })
+                    .addOnFailureListener(e -> {
+
+                        if (!isAdded()) return;
+
+                        resultText.setText(
+                                "Save failed: " + e.getMessage()
+                        );
+
+                        Toast.makeText(
+                                requireContext(),
+                                "Firestore Save Failed!",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        testButton.setEnabled(true);
+                    });
+        });
     }
 }
