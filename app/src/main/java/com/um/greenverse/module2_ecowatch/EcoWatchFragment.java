@@ -4,12 +4,15 @@ import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -28,6 +31,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
@@ -39,8 +43,6 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.label.ImageLabel;
 import com.google.mlkit.vision.label.ImageLabeler;
@@ -51,8 +53,10 @@ import com.um.greenverse.core.EcoPointManager;
 import com.um.greenverse.core.SessionManager;
 
 import java.text.DateFormat;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -65,11 +69,10 @@ import java.util.Map;
 public class EcoWatchFragment extends Fragment {
 
     private static final String COLLECTION_REPORTS = "hazardReports";
+    private static final int REPORT_POINTS_REWARD = 10;
     private static final int RESOLUTION_POINTS_REWARD = 20;
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
-    private final FirebaseStorage storage = FirebaseStorage.getInstance();
-
     private LinearLayout reportsLayout;
     private ProgressBar progressBar;
     private TextView emptyText;
@@ -339,7 +342,44 @@ public class EcoWatchFragment extends Fragment {
             actions.setPadding(0, dp(10), 0, 0);
             card.addView(actions);
         }
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> showReportDetails(document));
         return card;
+    }
+
+    private void showReportDetails(DocumentSnapshot document) {
+        Map<String, Object> data = document.getData();
+        if (data == null) data = new HashMap<>();
+
+        LinearLayout content = dialogContainer();
+        TextView title = textView(value(data, "hazardCategory", "Environmental issue"), 20,
+                Color.rgb(27, 94, 32));
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        content.addView(title);
+        content.addView(textView("📍 " + value(data, "locationName", "UM campus"), 14, Color.DKGRAY));
+        content.addView(textView("Status: " + value(data, "status", "Open"), 14,
+                statusColor(value(data, "status", "Open"))));
+        content.addView(textView(value(data, "description", "No description provided."), 15,
+                Color.rgb(80, 80, 80)));
+
+        addPhotoToDetails(content, "Reported photo", data.get("photoBase64"));
+        addPhotoToDetails(content, "Resolution photo", data.get("afterPhotoBase64"));
+
+        new AlertDialog.Builder(requireContext())
+                .setView(content)
+                .setPositiveButton("Close", null)
+                .show();
+    }
+
+    private void addPhotoToDetails(LinearLayout content, String label, Object encodedValue) {
+        if (encodedValue == null || encodedValue.toString().trim().isEmpty()) return;
+        TextView labelView = textView(label, 13, Color.DKGRAY);
+        labelView.setPadding(0, dp(14), 0, dp(4));
+        content.addView(labelView);
+        ImageView image = imagePreview();
+        image.setImageBitmap(decodeBase64Image(encodedValue.toString()));
+        content.addView(image);
     }
 
     private void showCreateReportDialog() {
@@ -449,59 +489,60 @@ public class EcoWatchFragment extends Fragment {
             createDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         }
 
+        encodeImageToBase64Async(selectedBeforePhoto, encoded -> saveReport(
+                uid, location, description, selectedCategory, selectedSeverity, finalDept,
+                isEscalated, encoded));
+    }
+
+    private void saveReport(String uid, String location, String description, String selectedCategory,
+                            String selectedSeverity, String finalDept, boolean isEscalated,
+                            String photoBase64) {
+        if (!isAdded()) return;
+        if (photoBase64 == null || photoBase64.isEmpty()) {
+            if (createDialog != null) createDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+            showToast("Could not read the selected photo.");
+            return;
+        }
+
         String reportId = db.collection(COLLECTION_REPORTS).document().getId();
-        StorageReference imageRef = storage.getReference().child("hazardReports/" + reportId + "/before.jpg");
-        imageRef.putFile(selectedBeforePhoto).continueWithTask(task -> {
-            if (!task.isSuccessful() && task.getException() != null) throw task.getException();
-            return imageRef.getDownloadUrl();
-        }).addOnSuccessListener(downloadUri -> {
-            if (!isAdded()) return;
+        Map<String, Object> report = new HashMap<>();
+        report.put("reporterId", uid);
+        report.put("reporterName", session().getUserName());
+        report.put("photoBase64", photoBase64);
+        report.put("locationName", location);
+        report.put("description", description);
+        report.put("hazardCategory", selectedCategory);
+        report.put("aiSuggestedCategory", lastAiSuggestion.isEmpty() ? "Manual" : lastAiSuggestion);
+        report.put("severity", selectedSeverity);
+        report.put("isEscalated", isEscalated);
+        report.put("assignedDepartment", finalDept);
+        report.put("status", isEscalated ? "Escalated" : "Open");
+        report.put("claimedBy", "");
+        report.put("reportPointsAwarded", false);
+        report.put("createdAt", Timestamp.now());
+        report.put("updatedAt", Timestamp.now());
+        if (lastLocation != null) {
+            report.put("latitude", lastLocation.getLatitude());
+            report.put("longitude", lastLocation.getLongitude());
+        }
 
-            Map<String, Object> report = new HashMap<>();
-            report.put("reporterId", uid);
-            report.put("reporterName", session().getUserName());
-            report.put("photoUrl", downloadUri.toString());
-            report.put("locationName", location);
-            report.put("description", description);
-            report.put("hazardCategory", selectedCategory);
-            report.put("aiSuggestedCategory", lastAiSuggestion.isEmpty() ? "Manual" : lastAiSuggestion);
-            report.put("severity", selectedSeverity);
-            report.put("isEscalated", isEscalated);
-            report.put("assignedDepartment", finalDept);
-            report.put("status", isEscalated ? "Escalated" : "Open");
-            report.put("claimedBy", "");
-            report.put("createdAt", Timestamp.now());
-            report.put("updatedAt", Timestamp.now());
-            if (lastLocation != null) {
-                report.put("latitude", lastLocation.getLatitude());
-                report.put("longitude", lastLocation.getLongitude());
-            }
-
-            db.collection(COLLECTION_REPORTS).document(reportId).set(report)
-                    .addOnSuccessListener(unused -> {
-                        if (!isAdded()) return;
-                        if (createDialog != null && createDialog.isShowing()) {
-                            createDialog.dismiss();
-                        }
-                        showToast(isEscalated
-                                ? "Severe hazard flagged and routed to " + finalDept + "."
-                                : "Report submitted successfully.");
-                        loadReports();
-                    })
-                    .addOnFailureListener(error -> {
-                        if (!isAdded()) return;
-                        if (createDialog != null && createDialog.isShowing()) {
-                            createDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                        }
-                        showToast("Could not save report: " + error.getLocalizedMessage());
-                    });
-        }).addOnFailureListener(error -> {
-            if (!isAdded()) return;
-            if (createDialog != null && createDialog.isShowing()) {
-                createDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-            }
-            showToast("Could not upload photo: " + error.getLocalizedMessage());
-        });
+        db.collection(COLLECTION_REPORTS).document(reportId).set(report)
+                .addOnSuccessListener(unused -> {
+                    if (!isAdded()) return;
+                    awardReportPointsOnce(reportId, uid);
+                    if (createDialog != null && createDialog.isShowing()) createDialog.dismiss();
+                    showToast((isEscalated
+                            ? "Severe hazard flagged and routed to " + finalDept + ". "
+                            : "Report submitted successfully. ") + "+" + REPORT_POINTS_REWARD + " EcoPoints.");
+                    loadReports();
+                })
+                .addOnFailureListener(error -> {
+                    if (!isAdded()) return;
+                    if (createDialog != null && createDialog.isShowing()) {
+                        createDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    }
+                    showToast("Could not save report: " + error.getLocalizedMessage());
+                });
     }
 
     private void suggestHazardCategory(Uri photoUri) {
@@ -636,14 +677,20 @@ public class EcoWatchFragment extends Fragment {
             resolveDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         }
 
-        StorageReference imageRef = storage.getReference().child("hazardReports/" + reportId + "/after.jpg");
-        imageRef.putFile(selectedAfterPhoto).continueWithTask(task -> {
-            if (!task.isSuccessful() && task.getException() != null) throw task.getException();
-            return imageRef.getDownloadUrl();
-        }).addOnSuccessListener(downloadUri -> {
-            if (!isAdded()) return;
-            DocumentReference reportRef = db.collection(COLLECTION_REPORTS).document(reportId);
-            db.runTransaction(transaction -> {
+        encodeImageToBase64Async(selectedAfterPhoto, encoded -> saveResolution(
+                reportId, uid, note.getText().toString().trim(), encoded));
+    }
+
+    private void saveResolution(String reportId, String uid, String resolutionNote,
+                                String afterPhotoBase64) {
+        if (!isAdded()) return;
+        if (afterPhotoBase64 == null || afterPhotoBase64.isEmpty()) {
+            if (resolveDialog != null) resolveDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+            showToast("Could not read the selected photo.");
+            return;
+        }
+        DocumentReference reportRef = db.collection(COLLECTION_REPORTS).document(reportId);
+        db.runTransaction(transaction -> {
                         DocumentSnapshot snapshot = transaction.get(reportRef);
                         Map<String, Object> existing = snapshot.getData() == null
                                 ? new HashMap<>() : snapshot.getData();
@@ -653,8 +700,8 @@ public class EcoWatchFragment extends Fragment {
                             throw new IllegalStateException("Only the current task owner can resolve this report.");
                         }
                         Map<String, Object> update = new HashMap<>();
-                        update.put("afterPhotoUrl", downloadUri.toString());
-                        update.put("resolutionNote", note.getText().toString().trim());
+                        update.put("afterPhotoBase64", afterPhotoBase64);
+                        update.put("resolutionNote", resolutionNote);
                         update.put("status", "Resolved");
                         update.put("resolvedBy", uid);
                         update.put("resolvedAt", Timestamp.now());
@@ -679,13 +726,6 @@ public class EcoWatchFragment extends Fragment {
                         }
                         showToast("Could not update report: " + error.getLocalizedMessage());
                     });
-        }).addOnFailureListener(error -> {
-            if (!isAdded()) return;
-            if (resolveDialog != null && resolveDialog.isShowing()) {
-                resolveDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-            }
-            showToast("Could not upload proof: " + error.getLocalizedMessage());
-        });
     }
 
     private void requestCameraCapture(boolean beforePhoto) {
@@ -741,6 +781,80 @@ public class EcoWatchFragment extends Fragment {
                                 "EcoWatch", "Resolved an environmental report");
                     }
                 });
+    }
+
+    private void awardReportPointsOnce(String reportId, String uid) {
+        DocumentReference reportRef = db.collection(COLLECTION_REPORTS).document(reportId);
+        db.runTransaction(transaction -> {
+                    DocumentSnapshot snapshot = transaction.get(reportRef);
+                    Map<String, Object> data = snapshot.getData() == null
+                            ? new HashMap<>() : snapshot.getData();
+                    if (Boolean.TRUE.equals(data.get("reportPointsAwarded"))) return false;
+                    transaction.update(reportRef, "reportPointsAwarded", true);
+                    return true;
+                })
+                .addOnSuccessListener(shouldAward -> {
+                    if (Boolean.TRUE.equals(shouldAward)) {
+                        EcoPointManager.awardPoints(uid, REPORT_POINTS_REWARD,
+                                "EcoWatch", "Submitted an environmental report");
+                    }
+                });
+    }
+
+    private interface ImageEncodingCallback {
+        void onEncoded(String encoded);
+    }
+
+    private void encodeImageToBase64Async(Uri imageUri, ImageEncodingCallback callback) {
+        new Thread(() -> {
+            String encoded = "";
+            try {
+                encoded = encodeImageToBase64(imageUri);
+            } catch (IOException | IllegalArgumentException ignored) {
+                // The UI callback displays a user-friendly error message.
+            }
+            String result = encoded;
+            if (isAdded()) {
+                requireActivity().runOnUiThread(() -> callback.onEncoded(result));
+            }
+        }, "eco-watch-image-encoder").start();
+    }
+
+    @WorkerThread
+    private String encodeImageToBase64(Uri imageUri) throws IOException {
+        Bitmap bitmap;
+        try (InputStream input = requireContext().getContentResolver().openInputStream(imageUri)) {
+            bitmap = BitmapFactory.decodeStream(input);
+        }
+        if (bitmap == null) return "";
+        int maxDimension = 1280;
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (Math.max(width, height) > maxDimension) {
+            float scale = maxDimension / (float) Math.max(width, height);
+            Bitmap scaled = Bitmap.createScaledBitmap(bitmap, Math.round(width * scale),
+                    Math.round(height * scale), true);
+            if (scaled != bitmap) bitmap.recycle();
+            bitmap = scaled;
+        }
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        int quality = 72;
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output);
+        // Firestore documents are limited to 1 MiB; keep the encoded photo safely below that limit.
+        while (output.size() > 700_000 && quality > 35) {
+            output.reset();
+            quality -= 7;
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output);
+        }
+        bitmap.recycle();
+        return "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+    }
+
+    private Bitmap decodeBase64Image(String encoded) {
+        int comma = encoded.indexOf(',');
+        String payload = comma >= 0 ? encoded.substring(comma + 1) : encoded;
+        byte[] bytes = Base64.decode(payload, Base64.DEFAULT);
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
     }
 
     private LinearLayout dialogContainer() {
