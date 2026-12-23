@@ -5,14 +5,11 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,18 +38,14 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.firebase.Timestamp;
-import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.um.greenverse.R;
-import com.um.greenverse.core.EcoPointManager;
 import com.um.greenverse.core.SessionManager;
+import com.um.greenverse.module1_explore.model.CheckInRepository;
+import com.um.greenverse.module1_explore.model.EcoSpot;
+import com.um.greenverse.module1_explore.model.EcoSpotRepository;
+import com.um.greenverse.module1_explore.util.ExploreImageHelper;
+import com.um.greenverse.module1_explore.util.GeofenceHelper;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -60,8 +53,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ExploreFragment extends Fragment implements OnMapReadyCallback {
-
-    public static final int CHECKIN_POINTS_REWARD = 20;
 
     private GoogleMap mMap;
     private FusedLocationProviderClient fusedLocationClient;
@@ -77,20 +68,17 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
     private TextView tvSpotName, tvSpotDescription, tvGpsStatus;
     private Button btnScanGps;
 
-    // Dialog preview state for FR 1.3
     private ImageView activePreviewImage;
     private Bitmap capturedBitmap;
     private Uri selectedImageUri;
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
-                Boolean fineGranted = result.getOrDefault(Manifest.permission.ACCESS_FINE_LOCATION, false);
-                Boolean coarseGranted = result.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION, false);
-                if (Boolean.TRUE.equals(fineGranted) || Boolean.TRUE.equals(coarseGranted)) {
+                Boolean fine = result.getOrDefault(Manifest.permission.ACCESS_FINE_LOCATION, false);
+                Boolean coarse = result.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION, false);
+                if (Boolean.TRUE.equals(fine) || Boolean.TRUE.equals(coarse)) {
                     enableMyLocationLayer();
-                    if (selectedSpot != null) {
-                        verifyGeofenceForSpot(selectedSpot);
-                    }
+                    if (selectedSpot != null) verifyGeofenceForSpot(selectedSpot);
                 } else {
                     Toast.makeText(getContext(), "Location permission is required for GPS check-in.", Toast.LENGTH_SHORT).show();
                 }
@@ -121,7 +109,6 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
         View view = inflater.inflate(R.layout.fragment_explore, container, false);
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity());
-
         ivSpotImage = view.findViewById(R.id.iv_spot_image);
         tvSpotName = view.findViewById(R.id.tv_spot_name);
         tvSpotDescription = view.findViewById(R.id.tv_spot_description);
@@ -130,13 +117,13 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
 
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
                 .findFragmentById(R.id.um_eco_map);
-        if (mapFragment != null) {
-            mapFragment.getMapAsync(this);
-        }
+        if (mapFragment != null) mapFragment.getMapAsync(this);
 
-        // Normal tap: run real 50m GPS check
         btnScanGps.setOnClickListener(v -> {
-            if (selectedSpot == null) return;
+            if (selectedSpot == null) {
+                tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.greenverse_warning));
+                return;
+            }
             if (verifiedUserLocation != null) {
                 openNatureSightingDialog(selectedSpot, verifiedUserLocation);
             } else {
@@ -144,16 +131,10 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
             }
         });
 
-        // Long-press: simulate being on-site when testing off-campus (demo only)
         btnScanGps.setOnLongClickListener(v -> {
             if (selectedSpot == null) return false;
-
-            Location simulated = new Location("demo_provider");
-            simulated.setLatitude(selectedSpot.getLatitude());
-            simulated.setLongitude(selectedSpot.getLongitude());
-
-            verifiedUserLocation = simulated;
-            tvGpsStatus.setTextColor(Color.parseColor("#2E7D32"));
+            verifiedUserLocation = GeofenceHelper.createDemoLocation(selectedSpot);
+            tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.greenverse_green));
             tvGpsStatus.setText("GPS Status: Demo mode — simulated on-site (0.0m away)");
             btnScanGps.setText("Check In & Upload Sighting");
             Toast.makeText(getContext(), "Demo location set to " + selectedSpot.getSpotName(), Toast.LENGTH_SHORT).show();
@@ -167,59 +148,48 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
         enableMyLocationLayer();
-
-        LatLng umCampusCenter = new LatLng(3.1240, 101.6550);
-        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(umCampusCenter, 15.2f));
+        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(3.1240, 101.6550), 15.2f));
 
         EcoSpotRepository.fetchEcoSpots(spots -> {
             if (mMap == null || !isAdded()) return;
             markerSpotMap.clear();
-
             for (EcoSpot spot : spots) {
-                LatLng pos = new LatLng(spot.getLatitude(), spot.getLongitude());
                 Marker marker = mMap.addMarker(new MarkerOptions()
-                        .position(pos)
+                        .position(new LatLng(spot.getLatitude(), spot.getLongitude()))
                         .title(spot.getSpotName())
                         .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)));
-
-                if (marker != null) {
-                    markerSpotMap.put(marker, spot);
-                }
+                if (marker != null) markerSpotMap.put(marker, spot);
             }
         });
 
         mMap.setOnMarkerClickListener(marker -> {
             EcoSpot spot = markerSpotMap.get(marker);
-            if (spot != null) {
-                selectedSpot = spot;
-                verifiedUserLocation = null;
-
-                tvSpotName.setText(spot.getSpotName());
-                tvSpotDescription.setText(spot.getDescription());
-                tvGpsStatus.setTextColor(Color.parseColor("#666666"));
-                tvGpsStatus.setText("Required radius: within " + (int) spot.getRadius() + "m");
-                btnScanGps.setEnabled(true);
-                btnScanGps.setText("Scan GPS Location");
-
-                String imageName = spot.getImageUrl();
-                if (imageName != null && !imageName.isEmpty()) {
-                    int resId = getResources().getIdentifier(
-                            imageName,
-                            "drawable",
-                            requireContext().getPackageName()
-                    );
-                    if (resId != 0) {
-                        ivSpotImage.setImageResource(resId);
-                        ivSpotImage.setVisibility(View.VISIBLE);
-                    } else {
-                        ivSpotImage.setVisibility(View.GONE);
-                    }
-                } else {
-                    ivSpotImage.setVisibility(View.GONE);
-                }
-            }
+            if (spot != null) showSpotDetails(spot);
             return false;
         });
+    }
+
+    private void showSpotDetails(EcoSpot spot) {
+        selectedSpot = spot;
+        verifiedUserLocation = null;
+
+        tvSpotName.setText(spot.getSpotName());
+        tvSpotDescription.setText(spot.getDescription());
+        tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.greenverse_text_secondary));
+        tvGpsStatus.setText("Required radius: within " + (int) spot.getRadius() + "m");
+        btnScanGps.setEnabled(true);
+        btnScanGps.setText("Scan GPS Location");
+
+        String imageName = spot.getImageUrl();
+        int resId = (imageName != null && !imageName.isEmpty())
+                ? getResources().getIdentifier(imageName, "drawable", requireContext().getPackageName())
+                : 0;
+        if (resId != 0) {
+            ivSpotImage.setImageResource(resId);
+            ivSpotImage.setVisibility(View.VISIBLE);
+        } else {
+            ivSpotImage.setVisibility(View.GONE);
+        }
     }
 
     private boolean hasLocationPermission() {
@@ -229,9 +199,7 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
 
     @SuppressLint("MissingPermission")
     private void enableMyLocationLayer() {
-        if (mMap != null && hasLocationPermission()) {
-            mMap.setMyLocationEnabled(true);
-        }
+        if (mMap != null && hasLocationPermission()) mMap.setMyLocationEnabled(true);
     }
 
     @SuppressLint("MissingPermission")
@@ -249,37 +217,23 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
 
         fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                 .addOnSuccessListener(location -> {
-                    if (!isAdded() || selectedSpot == null || !selectedSpot.getSpotId().equals(spot.getSpotId())) {
-                        return;
-                    }
-
+                    if (!isAdded() || selectedSpot == null || !selectedSpot.getSpotId().equals(spot.getSpotId())) return;
                     if (location == null) {
                         tvGpsStatus.setText("GPS Status: Unable to get signal. Please try again.");
                         return;
                     }
 
-                    float[] results = new float[1];
-                    Location.distanceBetween(
-                            location.getLatitude(), location.getLongitude(),
-                            spot.getLatitude(), spot.getLongitude(),
-                            results
-                    );
-
-                    float distanceMeters = results[0];
-                    double allowedRadius = spot.getRadius();
-
-                    if (distanceMeters <= allowedRadius) {
+                    float distance = GeofenceHelper.distanceToSpotMeters(location, spot);
+                    if (GeofenceHelper.isWithinRadius(location, spot)) {
                         verifiedUserLocation = location;
                         tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.greenverse_green));
-                        tvGpsStatus.setText(String.format(Locale.US,
-                                "GPS Status: In range (%.1fm away)", distanceMeters));
+                        tvGpsStatus.setText(String.format(Locale.US, "GPS Status: In range (%.1fm away)", distance));
                         btnScanGps.setText("Check In & Upload Sighting");
                     } else {
                         verifiedUserLocation = null;
                         tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.greenverse_warning));
                         tvGpsStatus.setText(String.format(Locale.US,
-                                "GPS Status: Too far (%.0fm away — must be within %.0fm)",
-                                distanceMeters, allowedRadius));
+                                "GPS Status: Too far (%.0fm away — must be within %.0fm)", distance, spot.getRadius()));
                         btnScanGps.setText("Scan GPS Location");
                     }
                 })
@@ -291,8 +245,7 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void openNatureSightingDialog(EcoSpot spot, Location userLocation) {
-        SessionManager session = new SessionManager(requireContext());
-        String uid = session.getUserId();
+        String uid = new SessionManager(requireContext()).getUserId();
         if (uid == null || uid.isEmpty()) {
             Toast.makeText(getContext(), "Please log in first to check in and earn EcoPoints.", Toast.LENGTH_SHORT).show();
             return;
@@ -304,177 +257,91 @@ public class ExploreFragment extends Fragment implements OnMapReadyCallback {
         View dialogView = LayoutInflater.from(requireContext())
                 .inflate(R.layout.fragment_dialog_nature_sighting, null);
 
-        TextView tvTitle = dialogView.findViewById(R.id.tv_dialog_spot_title);
+        ((TextView) dialogView.findViewById(R.id.tv_dialog_spot_title)).setText("Check In: " + spot.getSpotName());
         activePreviewImage = dialogView.findViewById(R.id.iv_sighting_preview);
-        Button btnCamera = dialogView.findViewById(R.id.btn_take_photo);
-        Button btnGallery = dialogView.findViewById(R.id.btn_pick_gallery);
         EditText etCaption = dialogView.findViewById(R.id.et_sighting_caption);
         ProgressBar progressUpload = dialogView.findViewById(R.id.progress_upload);
         Button btnSubmit = dialogView.findViewById(R.id.btn_submit_checkin);
 
-        tvTitle.setText("Check In: " + spot.getSpotName());
-
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setView(dialogView)
-                .create();
-
+        AlertDialog dialog = new AlertDialog.Builder(requireContext()).setView(dialogView).create();
         dialog.setOnDismissListener(d -> {
             activePreviewImage = null;
             capturedBitmap = null;
             selectedImageUri = null;
         });
 
-        btnCamera.setOnClickListener(v -> cameraLauncher.launch(null));
-        btnGallery.setOnClickListener(v -> galleryLauncher.launch("image/*"));
+        dialogView.findViewById(R.id.btn_take_photo).setOnClickListener(v -> cameraLauncher.launch(null));
+        dialogView.findViewById(R.id.btn_pick_gallery).setOnClickListener(v -> galleryLauncher.launch("image/*"));
 
         btnSubmit.setOnClickListener(v -> {
             if (capturedBitmap == null && selectedImageUri == null) {
                 Toast.makeText(getContext(), "Please capture or select a nature sighting photo first.", Toast.LENGTH_SHORT).show();
                 return;
             }
-
             String caption = etCaption.getText().toString().trim();
-            if (caption.isEmpty()) {
-                caption = "Nature sighting at " + spot.getSpotName();
-            }
+            if (caption.isEmpty()) caption = "Nature sighting at " + spot.getSpotName();
 
             btnSubmit.setEnabled(false);
             progressUpload.setVisibility(View.VISIBLE);
 
-            checkDuplicateAndSave(uid, spot, userLocation, caption, dialog, btnSubmit, progressUpload);
+            final Bitmap bitmapSnapshot = capturedBitmap;
+            final Uri uriSnapshot = selectedImageUri;
+            final String finalCaption = caption;
+
+            imageExecutor.execute(() -> {
+                String base64 = ExploreImageHelper.encodeToBase64(getContext(), bitmapSnapshot, uriSnapshot);
+                mainHandler.post(() -> {
+                    if (!isAdded()) return;
+                    if (base64.isEmpty()) {
+                        progressUpload.setVisibility(View.GONE);
+                        btnSubmit.setEnabled(true);
+                        Toast.makeText(getContext(), "Failed to process image. Please try another photo.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    submitCheckIn(uid, spot, userLocation, base64, finalCaption, dialog, btnSubmit, progressUpload);
+                });
+            });
         });
 
         dialog.show();
     }
 
-    private void checkDuplicateAndSave(String uid, EcoSpot spot, Location userLocation,
-                                       String caption, AlertDialog dialog,
-                                       Button btnSubmit, ProgressBar progressUpload) {
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        String todayKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-
-        db.collection("checkIns")
-                .whereEqualTo("userId", uid)
-                .whereEqualTo("spotId", spot.getSpotId())
-                .get()
-                .addOnSuccessListener(querySnapshot -> {
-                    if (!isAdded()) return;
-
-                    SimpleDateFormat dayFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-                    for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                        Timestamp ts = doc.getTimestamp("timestamp");
-                        if (ts != null && todayKey.equals(dayFormat.format(ts.toDate()))) {
-                            progressUpload.setVisibility(View.GONE);
-                            btnSubmit.setEnabled(true);
-                            Toast.makeText(getContext(),
-                                    "You have already checked in at " + spot.getSpotName() + " today.",
-                                    Toast.LENGTH_LONG).show();
-                            return;
-                        }
+    private void submitCheckIn(String uid, EcoSpot spot, Location userLocation, String base64Image,
+                               String caption, AlertDialog dialog, Button btnSubmit, ProgressBar progressUpload) {
+        CheckInRepository.checkDuplicateAndSave(uid, spot, userLocation, base64Image, caption,
+                new CheckInRepository.CheckInCallback() {
+                    @Override
+                    public void onSuccess() {
+                        if (!isAdded()) return;
+                        progressUpload.setVisibility(View.GONE);
+                        dialog.dismiss();
+                        verifiedUserLocation = null;
+                        tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.greenverse_green));
+                        tvGpsStatus.setText("Checked in! +" + CheckInRepository.CHECKIN_POINTS_REWARD + " EcoPoints earned.");
+                        btnScanGps.setText("Scan GPS Location");
+                        Toast.makeText(getContext(),
+                                "Check-in logged! +" + CheckInRepository.CHECKIN_POINTS_REWARD + " EcoPoints earned.",
+                                Toast.LENGTH_LONG).show();
                     }
 
-                    saveCheckInWithBase64(uid, spot, userLocation, caption, dialog, btnSubmit, progressUpload);
-                })
-                .addOnFailureListener(e -> {
-                    if (!isAdded()) return;
-                    progressUpload.setVisibility(View.GONE);
-                    btnSubmit.setEnabled(true);
-                    Toast.makeText(getContext(), "Failed to verify check-in status: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    @Override
+                    public void onAlreadyCheckedIn() {
+                        if (!isAdded()) return;
+                        progressUpload.setVisibility(View.GONE);
+                        btnSubmit.setEnabled(true);
+                        Toast.makeText(getContext(),
+                                "You have already checked in at " + spot.getSpotName() + " today.",
+                                Toast.LENGTH_LONG).show();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded()) return;
+                        progressUpload.setVisibility(View.GONE);
+                        btnSubmit.setEnabled(true);
+                        Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                    }
                 });
-    }
-
-    private String encodeImageToBase64(Bitmap bitmap, Uri imageUri) {
-        try {
-            Bitmap source = bitmap;
-            if (source == null && imageUri != null && getContext() != null) {
-                InputStream inputStream = getContext().getContentResolver().openInputStream(imageUri);
-                source = BitmapFactory.decodeStream(inputStream);
-                if (inputStream != null) inputStream.close();
-            }
-            if (source == null) return "";
-
-            int maxSize = 600;
-            int width = source.getWidth();
-            int height = source.getHeight();
-            float scale = Math.min((float) maxSize / width, (float) maxSize / height);
-            if (scale < 1f) {
-                source = Bitmap.createScaledBitmap(source,
-                        Math.round(width * scale),
-                        Math.round(height * scale),
-                        true);
-            }
-
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            source.compress(Bitmap.CompressFormat.JPEG, 60, baos);
-            return "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private void saveCheckInWithBase64(String uid, EcoSpot spot, Location userLocation,
-                                       String caption, AlertDialog dialog,
-                                       Button btnSubmit, ProgressBar progressUpload) {
-        final Bitmap bitmapSnapshot = capturedBitmap;
-        final Uri uriSnapshot = selectedImageUri;
-
-        imageExecutor.execute(() -> {
-            String base64Image = encodeImageToBase64(bitmapSnapshot, uriSnapshot);
-
-            mainHandler.post(() -> {
-                if (!isAdded()) return;
-
-                if (base64Image.isEmpty()) {
-                    progressUpload.setVisibility(View.GONE);
-                    btnSubmit.setEnabled(true);
-                    Toast.makeText(getContext(), "Failed to process image. Please try another photo.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                FirebaseFirestore db = FirebaseFirestore.getInstance();
-                DocumentReference docRef = db.collection("checkIns").document();
-
-                CheckIn checkIn = new CheckIn(
-                        docRef.getId(),
-                        uid,
-                        spot.getSpotId(),
-                        spot.getSpotName(),
-                        userLocation.getLatitude(),
-                        userLocation.getLongitude(),
-                        base64Image,
-                        caption,
-                        CHECKIN_POINTS_REWARD,
-                        Timestamp.now()
-                );
-
-                docRef.set(checkIn)
-                        .addOnSuccessListener(aVoid -> {
-                            EcoPointManager.awardPoints(
-                                    uid,
-                                    CHECKIN_POINTS_REWARD,
-                                    "Explore",
-                                    "Checked in at " + spot.getSpotName()
-                            );
-
-                            if (!isAdded()) return;
-                            progressUpload.setVisibility(View.GONE);
-                            dialog.dismiss();
-                            verifiedUserLocation = null;
-                            tvGpsStatus.setTextColor(Color.parseColor("#2E7D32"));
-                            tvGpsStatus.setText("Checked in! +" + CHECKIN_POINTS_REWARD + " EcoPoints earned.");
-                            btnScanGps.setText("Scan GPS Location");
-                            Toast.makeText(getContext(),
-                                    "Check-in logged! +" + CHECKIN_POINTS_REWARD + " EcoPoints earned.",
-                                    Toast.LENGTH_LONG).show();
-                        })
-                        .addOnFailureListener(e -> {
-                            if (!isAdded()) return;
-                            progressUpload.setVisibility(View.GONE);
-                            btnSubmit.setEnabled(true);
-                            Toast.makeText(getContext(), "Failed to save check-in: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                        });
-            });
-        });
     }
 
     @Override

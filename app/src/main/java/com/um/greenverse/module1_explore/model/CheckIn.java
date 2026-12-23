@@ -1,4 +1,4 @@
-package com.um.greenverse.module1_explore;
+package com.um.greenverse.module1_explore.model;
 
 import com.google.firebase.Timestamp;
 
