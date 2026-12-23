@@ -123,6 +123,7 @@ public class EcoWatchFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
                 if (Boolean.TRUE.equals(success) && pendingBeforeCameraUri != null) {
                     selectedBeforePhoto = pendingBeforeCameraUri;
+                    lastAiSuggestion = "";
                     if (activeBeforePreview != null) activeBeforePreview.setImageURI(selectedBeforePhoto);
                     suggestHazardCategory(selectedBeforePhoto);
                 }
@@ -277,50 +278,77 @@ public class EcoWatchFragment extends Fragment {
         LinearLayout card = new LinearLayout(requireContext());
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setElevation(dp(2));
+
         GradientDrawable background = new GradientDrawable();
         background.setColor(Color.WHITE);
         background.setCornerRadius(dp(16));
         card.setBackground(background);
+
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
-        cardParams.setMargins(0, 0, 0, dp(12));
+        cardParams.setMargins(0, 0, 0, dp(14));
         card.setLayoutParams(cardParams);
 
         boolean isEscalated = Boolean.TRUE.equals(data.get("isEscalated"));
+        String statusValue = value(data, "status", "Open");
 
+        LinearLayout topRow = new LinearLayout(requireContext());
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView statusBadge = textView(statusValue, 12, statusColor(statusValue));
+        statusBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+        statusBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(Color.rgb(232, 241, 233));
+        badgeBg.setCornerRadius(dp(8));
+        statusBadge.setBackground(badgeBg);
+        topRow.addView(statusBadge);
+
+        if (isEscalated) {
+            TextView escalatedTag = textView("  ⚠ Escalated to "
+                    + value(data, "assignedDepartment", "UM Unit"), 12, Color.rgb(198, 40, 40));
+            escalatedTag.setTypeface(null, android.graphics.Typeface.BOLD);
+            topRow.addView(escalatedTag);
+        }
+        card.addView(topRow);
+
+        // Title
         TextView title = textView(value(data, "hazardCategory", "Environmental issue"), 18,
                 Color.rgb(27, 94, 32));
         title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setPadding(0, dp(8), 0, 0);
         card.addView(title);
 
-        if (isEscalated) {
-            TextView escalatedTag = textView("⚠ Escalated to "
-                    + value(data, "assignedDepartment", "UM Unit"), 12, Color.rgb(198, 40, 40));
-            escalatedTag.setTypeface(null, android.graphics.Typeface.BOLD);
-            escalatedTag.setPadding(0, dp(4), 0, 0);
-            card.addView(escalatedTag);
-        }
-
-        TextView location = textView("📍 " + value(data, "locationName", "UM campus"), 14, Color.DKGRAY);
-        location.setPadding(0, dp(5), 0, 0);
-        card.addView(location);
-
+        // Description
         TextView description = textView(value(data, "description", "No description provided."), 14,
                 Color.rgb(80, 80, 80));
-        description.setPadding(0, dp(6), 0, 0);
+        description.setPadding(0, dp(4), 0, 0);
         card.addView(description);
 
+        LinearLayout infoBox = new LinearLayout(requireContext());
+        infoBox.setOrientation(LinearLayout.VERTICAL);
+        infoBox.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable infoBg = new GradientDrawable();
+        infoBg.setColor(Color.rgb(241, 246, 241));
+        infoBg.setCornerRadius(dp(10));
+        infoBox.setBackground(infoBg);
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
+        infoParams.setMargins(0, dp(10), 0, 0);
+        infoBox.setLayoutParams(infoParams);
+
+        infoBox.addView(textView("📍 " + value(data, "locationName", "UM campus"), 13, Color.DKGRAY));
         TextView metadata = textView("Severity: " + value(data, "severity", "Medium") + "  •  "
                 + formatTimestamp(data.get("createdAt")), 12, Color.rgb(100, 100, 100));
-        metadata.setPadding(0, dp(8), 0, 0);
-        card.addView(metadata);
+        metadata.setPadding(0, dp(2), 0, 0);
+        infoBox.addView(metadata);
+        TextView dept = textView("Unit: " + value(data, "assignedDepartment", "Pending assignment"),
+                12, Color.rgb(100, 100, 100));
+        dept.setPadding(0, dp(2), 0, 0);
+        infoBox.addView(dept);
+        card.addView(infoBox);
 
-        String statusValue = value(data, "status", "Open");
-        TextView status = textView("Status: " + statusValue + "  •  "
-                + value(data, "assignedDepartment", "Pending assignment"), 13, statusColor(statusValue));
-        status.setTypeface(null, android.graphics.Typeface.BOLD);
-        status.setPadding(0, dp(8), 0, 0);
-        card.addView(status);
-
+        // Action buttons
         LinearLayout actions = new LinearLayout(requireContext());
         actions.setGravity(Gravity.END);
         String uid = getCurrentUserId();
@@ -342,6 +370,7 @@ public class EcoWatchFragment extends Fragment {
             actions.setPadding(0, dp(10), 0, 0);
             card.addView(actions);
         }
+
         card.setClickable(true);
         card.setFocusable(true);
         card.setOnClickListener(v -> showReportDetails(document));
@@ -352,22 +381,77 @@ public class EcoWatchFragment extends Fragment {
         Map<String, Object> data = document.getData();
         if (data == null) data = new HashMap<>();
 
+        android.widget.ScrollView scrollView = new android.widget.ScrollView(requireContext());
         LinearLayout content = dialogContainer();
+        content.setPadding(dp(20), dp(20), dp(20), dp(8));
+
+        String statusValue = value(data, "status", "Open");
+        boolean isEscalated = Boolean.TRUE.equals(data.get("isEscalated"));
+
+        // Status pill
+        LinearLayout topRow = new LinearLayout(requireContext());
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView statusBadge = textView(statusValue, 12, statusColor(statusValue));
+        statusBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+        statusBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(Color.rgb(232, 241, 233));
+        badgeBg.setCornerRadius(dp(8));
+        statusBadge.setBackground(badgeBg);
+        topRow.addView(statusBadge);
+
+        if (isEscalated) {
+            TextView escalatedTag = textView("  ⚠ Escalated", 12, Color.rgb(198, 40, 40));
+            escalatedTag.setTypeface(null, android.graphics.Typeface.BOLD);
+            topRow.addView(escalatedTag);
+        }
+        content.addView(topRow);
+
+        // Title
         TextView title = textView(value(data, "hazardCategory", "Environmental issue"), 20,
                 Color.rgb(27, 94, 32));
         title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setPadding(0, dp(10), 0, 0);
         content.addView(title);
-        content.addView(textView("📍 " + value(data, "locationName", "UM campus"), 14, Color.DKGRAY));
-        content.addView(textView("Status: " + value(data, "status", "Open"), 14,
-                statusColor(value(data, "status", "Open"))));
-        content.addView(textView(value(data, "description", "No description provided."), 15,
-                Color.rgb(80, 80, 80)));
+
+        // Description
+        TextView desc = textView(value(data, "description", "No description provided."), 14,
+                Color.rgb(80, 80, 80));
+        desc.setPadding(0, dp(6), 0, 0);
+        content.addView(desc);
+
+        // Tinted info box
+        LinearLayout infoBox = new LinearLayout(requireContext());
+        infoBox.setOrientation(LinearLayout.VERTICAL);
+        infoBox.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable infoBg = new GradientDrawable();
+        infoBg.setColor(Color.rgb(241, 246, 241));
+        infoBg.setCornerRadius(dp(12));
+        infoBox.setBackground(infoBg);
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(-1, -2);
+        infoParams.setMargins(0, dp(12), 0, dp(4));
+        infoBox.setLayoutParams(infoParams);
+
+        infoBox.addView(textView("📍 " + value(data, "locationName", "UM campus"), 13, Color.DKGRAY));
+        TextView severity = textView("Severity: " + value(data, "severity", "Medium") + "  •  "
+                + formatTimestamp(data.get("createdAt")), 12, Color.rgb(100, 100, 100));
+        severity.setPadding(0, dp(3), 0, 0);
+        infoBox.addView(severity);
+        TextView dept = textView("Unit: " + value(data, "assignedDepartment", "Pending assignment"),
+                12, Color.rgb(100, 100, 100));
+        dept.setPadding(0, dp(3), 0, 0);
+        infoBox.addView(dept);
+        content.addView(infoBox);
 
         addPhotoToDetails(content, "Reported photo", data.get("photoBase64"));
         addPhotoToDetails(content, "Resolution photo", data.get("afterPhotoBase64"));
 
+        scrollView.addView(content);
+
         new AlertDialog.Builder(requireContext())
-                .setView(content)
+                .setView(scrollView)
                 .setPositiveButton("Close", null)
                 .show();
     }
@@ -391,21 +475,44 @@ public class EcoWatchFragment extends Fragment {
         selectedBeforePhoto = null;
         lastAiSuggestion = "";
 
+        android.widget.ScrollView scrollView = new android.widget.ScrollView(requireContext());
         LinearLayout form = dialogContainer();
+        form.setPadding(dp(20), dp(20), dp(20), dp(8));
+
         TextView heading = textView("Report an environmental issue", 20, Color.rgb(27, 94, 32));
         heading.setTypeface(null, android.graphics.Typeface.BOLD);
         form.addView(heading);
+
+        TextView subtitle = textView("Attach a clear photo so AI can suggest the hazard category.",
+                13, Color.rgb(100, 100, 100));
+        subtitle.setPadding(0, dp(4), 0, dp(12));
+        form.addView(subtitle);
 
         ImageView preview = imagePreview();
         activeBeforePreview = preview;
         form.addView(preview);
 
-        Button choosePhoto = dialogButton("Choose hazard photo");
+        // Side-by-side photo buttons
+        LinearLayout photoButtons = new LinearLayout(requireContext());
+        photoButtons.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.setMargins(0, dp(10), 0, dp(4));
+        photoButtons.setLayoutParams(rowParams);
+
+        Button choosePhoto = dialogOutlinedButton("Gallery");
+        LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        leftParams.setMarginEnd(dp(6));
+        choosePhoto.setLayoutParams(leftParams);
         choosePhoto.setOnClickListener(v -> beforePhotoPicker.launch("image/*"));
-        form.addView(choosePhoto);
-        Button takePhoto = dialogButton("Take hazard photo with camera");
+        photoButtons.addView(choosePhoto);
+
+        Button takePhoto = dialogOutlinedButton("Camera");
+        LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        rightParams.setMarginStart(dp(6));
+        takePhoto.setLayoutParams(rightParams);
         takePhoto.setOnClickListener(v -> requestCameraCapture(true));
-        form.addView(takePhoto);
+        photoButtons.addView(takePhoto);
+        form.addView(photoButtons);
 
         Spinner categorySpinner = spinner(new String[]{
                 "Overflowing bin", "Clogged drain", "Water leakage", "Fallen tree", "Other"
@@ -420,9 +527,12 @@ public class EcoWatchFragment extends Fragment {
         form.addView(labelled("Responsible UM unit (for severe hazards)", departmentSpinner));
 
         EditText locationInput = editText("Location (e.g. KK12 cafeteria)");
+        LinearLayout.LayoutParams locParams = new LinearLayout.LayoutParams(-1, -2);
+        locParams.setMargins(0, dp(12), 0, dp(6));
+        locationInput.setLayoutParams(locParams);
         form.addView(locationInput);
 
-        Button useLocation = dialogButton("Use my current location");
+        Button useLocation = dialogOutlinedButton("Use my current location");
         useLocation.setOnClickListener(v -> {
             requestLocationIfNeeded();
             if (lastLocation != null) {
@@ -435,12 +545,21 @@ public class EcoWatchFragment extends Fragment {
         form.addView(useLocation);
 
         EditText descriptionInput = editText("Describe what you observed");
+        descriptionInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         descriptionInput.setMinLines(3);
+        descriptionInput.setMaxLines(5);
         descriptionInput.setGravity(Gravity.TOP | Gravity.START);
+        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
+        descParams.setMargins(0, dp(12), 0, dp(4));
+        descriptionInput.setLayoutParams(descParams);
         form.addView(descriptionInput);
 
+        scrollView.addView(form);
+
         createDialog = new AlertDialog.Builder(requireContext())
-                .setView(form)
+                .setView(scrollView)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Submit report", null)
                 .create();
@@ -827,7 +946,7 @@ public class EcoWatchFragment extends Fragment {
             bitmap = BitmapFactory.decodeStream(input);
         }
         if (bitmap == null) return "";
-        int maxDimension = 1280;
+        int maxDimension = 800;
         int width = bitmap.getWidth();
         int height = bitmap.getHeight();
         if (Math.max(width, height) > maxDimension) {
@@ -841,7 +960,7 @@ public class EcoWatchFragment extends Fragment {
         int quality = 72;
         bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output);
         // Firestore documents are limited to 1 MiB; keep the encoded photo safely below that limit.
-        while (output.size() > 700_000 && quality > 35) {
+        while (output.size() > 250_000 && quality > 30) {
             output.reset();
             quality -= 7;
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output);
@@ -860,15 +979,21 @@ public class EcoWatchFragment extends Fragment {
     private LinearLayout dialogContainer() {
         LinearLayout form = new LinearLayout(requireContext());
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(22), dp(10), dp(22), 0);
+        form.setBackgroundColor(Color.WHITE);
+        form.setPadding(dp(20), dp(14), dp(20), dp(8));
         return form;
     }
 
     private ImageView imagePreview() {
         ImageView image = new ImageView(requireContext());
-        image.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(150)));
+        image.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(160)));
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        image.setBackgroundColor(Color.rgb(232, 241, 233));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(241, 246, 241));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), Color.rgb(180, 210, 185));
+        image.setBackground(bg);
+        image.setClipToOutline(true);
         image.setContentDescription("Photo preview");
         image.setImageResource(android.R.drawable.ic_menu_camera);
         return image;
@@ -878,14 +1003,23 @@ public class EcoWatchFragment extends Fragment {
         Spinner spinner = new Spinner(requireContext());
         spinner.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item,
                 Arrays.asList(values)));
-        spinner.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(245, 248, 245));
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), Color.rgb(200, 220, 204));
+        spinner.setBackground(bg);
+        spinner.setPadding(dp(6), dp(2), dp(6), dp(2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(44));
+        params.setMargins(0, dp(4), 0, 0);
+        spinner.setLayoutParams(params);
         return spinner;
     }
 
     private LinearLayout labelled(String label, View input) {
         LinearLayout group = new LinearLayout(requireContext());
         group.setOrientation(LinearLayout.VERTICAL);
-        TextView labelView = textView(label, 12, Color.DKGRAY);
+        TextView labelView = textView(label, 12, Color.rgb(27, 94, 32));
+        labelView.setTypeface(null, android.graphics.Typeface.BOLD);
         labelView.setPadding(0, dp(12), 0, 0);
         group.addView(labelView);
         group.addView(input);
@@ -895,8 +1029,14 @@ public class EcoWatchFragment extends Fragment {
     private EditText editText(String hint) {
         EditText input = new EditText(requireContext());
         input.setHint(hint);
+        input.setTextSize(14);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setPadding(dp(8), dp(10), dp(8), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), Color.rgb(190, 210, 194));
+        input.setBackground(bg);
+        input.setPadding(dp(12), dp(10), dp(12), dp(10));
         input.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return input;
     }
@@ -905,6 +1045,25 @@ public class EcoWatchFragment extends Fragment {
         Button button = new Button(requireContext());
         button.setText(text);
         button.setAllCaps(false);
+        button.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.rgb(46, 125, 50));
+        bg.setCornerRadius(dp(10));
+        button.setBackground(bg);
+        return button;
+    }
+
+    private Button dialogOutlinedButton(String text) {
+        Button button = new Button(requireContext());
+        button.setText(text);
+        button.setAllCaps(false);
+        button.setTextColor(Color.rgb(27, 94, 32));
+        button.setTextSize(13);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), Color.rgb(46, 125, 50));
+        button.setBackground(bg);
         return button;
     }
 

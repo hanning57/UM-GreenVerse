@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="12dp"
+    android:layout_marginBottom="14dp"
+    app:cardBackgroundColor="@android:color/white"
+    app:cardCornerRadius="16dp"
     app:cardElevation="2dp">
 
     <LinearLayout
@@ -18,6 +18,9 @@
             android:id="@+id/tv_event_category"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@color/greenverse_surface"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
             android:text="Cleanup"
             android:textColor="@color/greenverse_green"
             android:textSize="12sp"
@@ -27,7 +30,7 @@
             android:id="@+id/tv_event_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:text="Tasik Varsiti Cleanup"
             android:textColor="@color/greenverse_green_dark"
             android:textSize="18sp"
@@ -51,38 +54,47 @@
             android:textColor="@color/greenverse_text_secondary"
             android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/tv_event_datetime"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Schedule: 2026-12-25 09:00 - 11:00"
-            android:textColor="@color/greenverse_text_secondary"
-            android:textSize="13sp" />
+            android:layout_marginTop="10dp"
+            android:background="@color/greenverse_surface"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp">
 
-        <TextView
-            android:id="@+id/tv_event_venue"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Venue: Tasik Varsiti"
-            android:textColor="@color/greenverse_text_secondary"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/tv_event_datetime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Schedule: 2026-12-25 09:00 - 11:00"
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/tv_event_capacity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Participants: 12 / 30"
-            android:textColor="@color/greenverse_text_secondary"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/tv_event_venue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Venue: Tasik Varsiti"
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_event_capacity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Participants: 12 / 30"
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_attendance_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:text="Register first to unlock check-in"
             android:textColor="@color/greenverse_text_secondary"
             android:textSize="12sp"
@@ -91,41 +103,48 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btn_event_register"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="Register"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textColor="@color/greenverse_green_dark"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/greenverse_green" />
 
             <Button
                 android:id="@+id/btn_event_checkin"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:backgroundTint="#BDBDBD"
                 android:enabled="false"
                 android:text="Check In"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF" />
+                android:textColor="@android:color/white"
+                app:cornerRadius="10dp" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btn_event_edit"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_height="42dp"
+            android:layout_marginTop="8dp"
             android:text="Edit Activity"
             android:textAllCaps="false"
-            android:visibility="gone" />
+            android:textColor="@color/greenverse_green_dark"
+            android:visibility="gone"
+            app:cornerRadius="10dp"
+            app:strokeColor="@color/greenverse_green" />
 
     </LinearLayout>
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

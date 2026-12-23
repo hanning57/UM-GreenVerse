@@ -3,87 +3,104 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/greenverse_surface"
     android:orientation="vertical"
-    android:padding="16dp"
-    android:background="@color/greenverse_surface">
+    android:padding="16dp">
 
     <!-- Map inside a rounded box -->
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         app:cardCornerRadius="16dp"
-        app:cardElevation="4dp">
+        app:cardElevation="3dp">
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/um_eco_map"
             android:name="com.google.android.gms.maps.SupportMapFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
-    <!-- Bottom Details Section -->
-    <LinearLayout
+    <!-- Bottom Details Card -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:orientation="vertical">
+        android:layout_marginTop="14dp"
+        app:cardBackgroundColor="@android:color/white"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="2dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="EcoExplore"
-            android:textColor="@color/greenverse_green_dark"
-            android:textSize="28sp"
-            android:textStyle="bold" />
-
-        <ImageView
-            android:id="@+id/iv_spot_image"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:maxHeight="200dp"
-            android:layout_marginBottom="10dp"
-            android:contentDescription="Eco-Spot photo"
-            android:visibility="gone" />
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <TextView
-            android:id="@+id/tv_spot_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Select an Eco-Spot on the map"
-            android:textColor="@color/greenverse_green_dark"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="EcoExplore"
+                android:textColor="@color/greenverse_green_dark"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tv_spot_description"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Tap any green marker above to view its biodiversity description and check your distance."
-            android:textColor="@color/greenverse_text_secondary"
-            android:textSize="14sp" />
+            <ImageView
+                android:id="@+id/iv_spot_image"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="Eco-Spot photo"
+                android:maxHeight="180dp"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tv_gps_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="GPS Status: Waiting for selection"
-            android:textColor="@color/greenverse_text_secondary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tv_spot_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Select an Eco-Spot on the map"
+                android:textColor="@color/greenverse_green_dark"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btn_scan_gps"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/greenverse_green"
-            android:enabled="false"
-            android:text="Scan GPS Location"
-            android:textColor="#FFFFFF" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tv_spot_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Tap any green marker above to view its biodiversity description and check your distance."
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tv_gps_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@color/greenverse_surface"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:text="GPS Status: Waiting for selection"
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_scan_gps"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/greenverse_green"
+                android:enabled="false"
+                android:text="Scan GPS Location"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textSize="15sp"
+                app:cornerRadius="12dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </LinearLayout>

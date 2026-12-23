@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.um.greenverse.HomeFragment"
+        android:label="UM-GreenVerse" />
+
+    <fragment
+        android:id="@+id/exploreFragment"
+        android:name="com.um.greenverse.module1_explore.ExploreFragment"
+        android:label="EcoExplore" />
+
+    <fragment
+        android:id="@+id/ecoWatchFragment"
+        android:name="com.um.greenverse.module2_ecowatch.EcoWatchFragment"
+        android:label="EcoWatch" />
+
+    <fragment
+        android:id="@+id/ecoConnectFragment"
+        android:name="com.um.greenverse.module3_ecoconnect.EcoConnectFragment"
+        android:label="EcoConnect" />
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.um.greenverse.module0_auth.ProfileFragment"
+        android:label="Profile" />
+
+    <fragment
+        android:id="@+id/ecoRankFragment"
+        android:name="com.um.greenverse.module4_ecorank.EcoRankFragment"
+        android:label="EcoRank" />
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.um.greenverse.module0_auth.LoginFragment"
+        android:label="Login" />
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.um.greenverse.module0_auth.RegisterFragment"
+        android:label="Register" />
+
+</navigation>

@@ -4,28 +4,26 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
-import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.fragment.app.Fragment;
+import androidx.navigation.NavController;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.navigation.ui.AppBarConfiguration;
+import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationView;
 import com.um.greenverse.core.SessionManager;
-import com.um.greenverse.module0_auth.LoginFragment;
-import com.um.greenverse.module0_auth.ProfileFragment;
-import com.um.greenverse.module1_explore.ExploreFragment;
-import com.um.greenverse.module2_ecowatch.EcoWatchFragment;
-import com.um.greenverse.module3_ecoconnect.EcoConnectFragment;
-import com.um.greenverse.module4_ecorank.EcoRankFragment;
 
 public class MainActivity extends AppCompatActivity {
 
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
     private BottomNavigationView bottomNavigationView;
+    private NavController navController;
+    private AppBarConfiguration appBarConfiguration;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,82 +39,59 @@ public class MainActivity extends AppCompatActivity {
 
         updateDrawerGreeting();
 
-        // Add the hamburger icon to the left of the shared toolbar
-        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
-                this,
-                drawerLayout,
-                toolbar,
-                android.R.string.ok,
-                android.R.string.cancel
-        );
-        drawerLayout.addDrawerListener(toggle);
-        toggle.getDrawerArrowDrawable().setColor(getResources().getColor(R.color.white, getTheme()));
-        toggle.syncState();
+        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
+                .findFragmentById(R.id.nav_host_fragment);
+        if (navHostFragment != null) {
+            navController = navHostFragment.getNavController();
 
-        if (savedInstanceState == null) {
-            if (new SessionManager(this).isLoggedIn()) {
-                loadFragment(new ExploreFragment());
-                if (getSupportActionBar() != null) getSupportActionBar().setTitle("EcoExplore");
-                bottomNavigationView.setSelectedItemId(R.id.nav_explore);
-                navigationView.setCheckedItem(R.id.nav_explore);
-            } else {
-                loadFragment(new LoginFragment());
-                if (getSupportActionBar() != null) getSupportActionBar().setTitle("Login");
-                bottomNavigationView.setSelectedItemId(R.id.nav_profile);
-                navigationView.setCheckedItem(R.id.nav_profile);
+            // Top-level tabs show the hamburger icon; EcoRank, Login, and Register show the Back/Up arrow
+            appBarConfiguration = new AppBarConfiguration.Builder(
+                    R.id.homeFragment,
+                    R.id.exploreFragment,
+                    R.id.ecoWatchFragment,
+                    R.id.ecoConnectFragment,
+                    R.id.profileFragment
+            ).setOpenableLayout(drawerLayout).build();
+
+            NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
+            NavigationUI.setupWithNavController(bottomNavigationView, navController);
+            NavigationUI.setupWithNavController(navigationView, navController);
+
+            // Ensure tapping Home in Bottom Navigation always pops back to homeFragment
+            bottomNavigationView.setOnItemSelectedListener(item -> {
+                if (item.getItemId() == R.id.homeFragment) {
+                    navController.popBackStack(R.id.homeFragment, false);
+                    return true;
+                }
+                return NavigationUI.onNavDestinationSelected(item, navController);
+            });
+
+            // Ensure tapping Home in the Drawer always pops back to homeFragment and closes the drawer
+            navigationView.setNavigationItemSelectedListener(item -> {
+                boolean handled;
+                if (item.getItemId() == R.id.homeFragment) {
+                    navController.popBackStack(R.id.homeFragment, false);
+                    handled = true;
+                } else {
+                    handled = NavigationUI.onNavDestinationSelected(item, navController);
+                }
+                if (handled) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                }
+                return handled;
+            });
+
+            // If user isn't logged in on fresh launch, send them to Login
+            if (savedInstanceState == null && !new SessionManager(this).isLoggedIn()) {
+                navController.navigate(R.id.loginFragment);
             }
         }
-
-        // Bottom nav clicks
-        bottomNavigationView.setOnItemSelectedListener(item -> navigateToTab(item.getItemId()));
-
-        // Hamburger drawer clicks
-        navigationView.setNavigationItemSelectedListener(item -> {
-            int id = item.getItemId();
-            bottomNavigationView.setSelectedItemId(id);
-            drawerLayout.closeDrawer(GravityCompat.START);
-            return true;
-        });
     }
 
-    private boolean navigateToTab(int id) {
-        Fragment selectedFragment = null;
-
-        if (id == R.id.nav_explore) {
-            selectedFragment = new ExploreFragment();
-            if (getSupportActionBar() != null) getSupportActionBar().setTitle("EcoExplore");
-        } else if (id == R.id.nav_ecowatch) {
-            selectedFragment = new EcoWatchFragment();
-            if (getSupportActionBar() != null) getSupportActionBar().setTitle("EcoWatch");
-        } else if (id == R.id.nav_ecoconnect) {
-            selectedFragment = new EcoConnectFragment();
-            if (getSupportActionBar() != null) getSupportActionBar().setTitle("EcoConnect");
-        } else if (id == R.id.nav_ecorank) {
-            selectedFragment = new EcoRankFragment();
-            if (getSupportActionBar() != null) getSupportActionBar().setTitle("EcoRank");
-        } else if (id == R.id.nav_profile) {
-            if (new SessionManager(this).isLoggedIn()) {
-                selectedFragment = new ProfileFragment();
-                if (getSupportActionBar() != null) getSupportActionBar().setTitle("Profile");
-            } else {
-                selectedFragment = new LoginFragment();
-                if (getSupportActionBar() != null) getSupportActionBar().setTitle("Login");
-            }
-        }
-
-        if (selectedFragment != null) {
-            navigationView.setCheckedItem(id);
-            loadFragment(selectedFragment);
-            return true;
-        }
-        return false;
-    }
-
-    private void loadFragment(Fragment fragment) {
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.fragment_container, fragment)
-                .commit();
+    @Override
+    public boolean onSupportNavigateUp() {
+        return (navController != null && NavigationUI.navigateUp(navController, appBarConfiguration))
+                || super.onSupportNavigateUp();
     }
 
     public void updateDrawerGreeting() {

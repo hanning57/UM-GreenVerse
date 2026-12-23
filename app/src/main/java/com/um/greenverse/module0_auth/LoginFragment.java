@@ -15,6 +15,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.Navigation;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.um.greenverse.MainActivity;
@@ -94,15 +95,10 @@ public class LoginFragment extends Fragment {
                         ((MainActivity) getActivity()).updateDrawerGreeting();
                     }
 
-                    // Return to the existing profile screen after successful login.
-                    if (getActivity() instanceof MainActivity) {
-                        ((MainActivity) getActivity()).updateDrawerGreeting();
+                    if (getView() != null) {
+                        Navigation.findNavController(getView())
+                                .navigate(R.id.profileFragment);
                     }
-                    requireActivity()
-                            .getSupportFragmentManager()
-                            .beginTransaction()
-                            .replace(R.id.fragment_container, new ProfileFragment())
-                            .commit();
                 })
                 .addOnFailureListener(error -> {
                     if (!isAdded()) return;
@@ -150,12 +146,9 @@ public class LoginFragment extends Fragment {
     }
 
     private void openRegister() {
-        requireActivity()
-                .getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.fragment_container, new RegisterFragment())
-                .addToBackStack(null)
-                .commit();
+        if (getView() != null) {
+            Navigation.findNavController(getView()).navigate(R.id.registerFragment);
+        }
     }
 
     private void setLoading(boolean loading) {

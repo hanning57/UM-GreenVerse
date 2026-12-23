@@ -52,6 +52,7 @@ public class ProfileFragment extends Fragment {
     private Button editProfileButton;
     private Button saveProfileButton;
     private Button cancelEditButton;
+    private Button viewEcoRankButton;
 
     private String currentName = "";
     private String currentCollege = "";
@@ -83,11 +84,13 @@ public class ProfileFragment extends Fragment {
         editProfileButton = view.findViewById(R.id.button_edit_profile);
         saveProfileButton = view.findViewById(R.id.button_save_profile);
         cancelEditButton = view.findViewById(R.id.button_cancel_edit);
+        viewEcoRankButton = view.findViewById(R.id.button_view_ecorank);
 
         logoutButton.setOnClickListener(v -> logout());
         editProfileButton.setOnClickListener(v -> showEditForm());
         saveProfileButton.setOnClickListener(v -> saveProfile());
         cancelEditButton.setOnClickListener(v -> hideEditForm());
+        viewEcoRankButton.setOnClickListener(v -> goToEcoRank());
 
         renderCurrentUser();
         return view;
@@ -284,12 +287,14 @@ public class ProfileFragment extends Fragment {
         goToLogin();
     }
 
+    private void goToEcoRank() {
+        androidx.navigation.Navigation.findNavController(requireView())
+                .navigate(R.id.ecoRankFragment);
+    }
+
     private void goToLogin() {
-        requireActivity()
-                .getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.fragment_container, new LoginFragment())
-                .commit();
+        androidx.navigation.Navigation.findNavController(requireView())
+                .navigate(R.id.loginFragment);
     }
 
     private void saveSession(FirebaseUser user, String name, String college) {
@@ -328,6 +333,7 @@ public class ProfileFragment extends Fragment {
         editProfileButton.setEnabled(!loading);
         saveProfileButton.setEnabled(!loading);
         cancelEditButton.setEnabled(!loading);
+        if (viewEcoRankButton != null) viewEcoRankButton.setEnabled(!loading);
     }
 
     private void toast(String message) {

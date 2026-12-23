@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@android:color/white">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,102 +17,162 @@
             android:layout_height="wrap_content"
             android:text="Upload Sustainability Activity"
             android:textColor="@color/greenverse_green_dark"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/et_event_title"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="Activity title"
-            android:inputType="textCapWords" />
+            android:layout_marginTop="14dp"
+            android:hint="Activity title">
 
-        <EditText
-            android:id="@+id/et_event_category"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Category (e.g., Cleanup, Tree Planting, Recycling)"
-            android:inputType="textCapWords" />
+            android:hint="Category (e.g., Cleanup, Tree Planting, Recycling)">
 
-        <EditText
-            android:id="@+id/et_event_college"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_category"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Residential college / Faculty"
-            android:inputType="textCapWords" />
+            android:hint="Residential college / Faculty">
 
-        <EditText
-            android:id="@+id/et_event_start_date"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_college"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:clickable="true"
-            android:focusable="false"
-            android:hint="Start date &amp; time (tap to select)" />
+            android:hint="Start date &amp; time (tap to select)">
 
-        <EditText
-            android:id="@+id/et_event_end_date"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_start_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="false" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:clickable="true"
-            android:focusable="false"
-            android:hint="End date &amp; time (tap to select)" />
+            android:hint="End date &amp; time (tap to select)">
 
-        <EditText
-            android:id="@+id/et_event_venue"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_end_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="false" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="UM Venue (e.g., Tasik Varsiti, Rimba Ilmu)"
-            android:inputType="textCapWords" />
+            android:hint="UM Venue (e.g., Tasik Varsiti, Rimba Ilmu)">
 
-        <EditText
-            android:id="@+id/et_event_capacity"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_venue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Maximum participants"
-            android:inputType="number" />
+            android:hint="Maximum participants">
 
-        <EditText
-            android:id="@+id/et_event_description"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_capacity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Activity description"
-            android:inputType="textCapSentences|textMultiLine"
-            android:maxLines="3" />
+            android:hint="Activity description">
 
-        <EditText
-            android:id="@+id/et_event_objective"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_description"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="3"
+                android:minLines="2" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:hint="Activity objectives"
-            android:inputType="textCapSentences|textMultiLine"
-            android:maxLines="3" />
+            android:hint="Activity objectives">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_event_objective"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="3"
+                android:minLines="2" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <ProgressBar
             android:id="@+id/progress_save_event"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone" />
 
         <Button
             android:id="@+id/btn_save_event"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
             android:backgroundTint="@color/greenverse_green"
             android:text="Upload &amp; Publish Activity"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF" />
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            app:cornerRadius="12dp" />
 
     </LinearLayout>
 </ScrollView>

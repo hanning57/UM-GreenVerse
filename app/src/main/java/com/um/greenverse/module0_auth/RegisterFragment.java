@@ -15,7 +15,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
+import androidx.navigation.Navigation;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
@@ -180,11 +180,10 @@ public class RegisterFragment extends Fragment {
                     setLoading(false);
                     Toast.makeText(requireContext(), "Account created successfully.", Toast.LENGTH_SHORT).show();
 
-                    FragmentManager fm = requireActivity().getSupportFragmentManager();
-                    fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-                    fm.beginTransaction()
-                            .replace(R.id.fragment_container, new ProfileFragment())
-                            .commit();
+                    if (getView() != null) {
+                        Navigation.findNavController(getView())
+                                .navigate(R.id.profileFragment);
+                    }
                 })
                 .addOnFailureListener(error -> {
                     if (!isAdded()) return;
@@ -207,7 +206,9 @@ public class RegisterFragment extends Fragment {
     }
 
     private void openLogin() {
-        requireActivity().getSupportFragmentManager().popBackStack();
+        if (getView() != null) {
+            Navigation.findNavController(getView()).popBackStack();
+        }
     }
 
     private void setLoading(boolean loading) {

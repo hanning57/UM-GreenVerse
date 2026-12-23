@@ -3,23 +3,27 @@
 
     <group android:checkableBehavior="single">
         <item
-            android:id="@+id/nav_explore"
+            android:id="@+id/homeFragment"
+            android:icon="@drawable/ic_nav_home"
+            android:title="Home" />
+        <item
+            android:id="@+id/exploreFragment"
             android:icon="@android:drawable/ic_dialog_map"
             android:title="EcoExplore" />
         <item
-            android:id="@+id/nav_ecowatch"
+            android:id="@+id/ecoWatchFragment"
             android:icon="@drawable/ic_nav_ecowatch"
             android:title="EcoWatch" />
         <item
-            android:id="@+id/nav_ecoconnect"
+            android:id="@+id/ecoConnectFragment"
             android:icon="@drawable/ic_nav_ecoconnect"
             android:title="EcoConnect" />
         <item
-            android:id="@+id/nav_ecorank"
+            android:id="@+id/ecoRankFragment"
             android:icon="@drawable/ic_nav_ecorank"
             android:title="EcoRank" />
         <item
-            android:id="@+id/nav_profile"
+            android:id="@+id/profileFragment"
             android:icon="@drawable/ic_nav_profile"
             android:title="Profile" />
     </group>

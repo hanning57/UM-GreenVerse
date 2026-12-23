@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -25,7 +26,7 @@
             android:id="@+id/profile_subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:text="Manage your account and track your EcoPoints."
             android:textColor="@color/greenverse_text_secondary"
             android:textSize="14sp" />
@@ -38,15 +39,22 @@
             android:layout_marginTop="22dp"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/text_avatar"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="64dp"
                 android:layout_height="64dp"
-                android:background="@color/greenverse_green"
-                android:gravity="center"
-                android:textColor="@color/white"
-                android:textSize="26sp"
-                android:textStyle="bold" />
+                app:cardBackgroundColor="@color/greenverse_green"
+                app:cardCornerRadius="32dp"
+                app:cardElevation="0dp">
+
+                <TextView
+                    android:id="@+id/text_avatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:textColor="@color/white"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:id="@+id/text_name"
@@ -62,22 +70,27 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/greenverse_text_secondary" />
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/text_college"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/greenverse_text_secondary" />
+                android:textColor="@color/greenverse_text_secondary"
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/text_points"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="16dp"
+                android:background="@android:color/white"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp"
                 android:textColor="@color/greenverse_green_dark"
-                android:textSize="18sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <!-- Edit Profile Form -->
@@ -89,53 +102,99 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <EditText
-                    android:id="@+id/input_edit_name"
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Display name"
-                    android:inputType="textCapWords" />
+                    android:hint="Display name">
 
-                <EditText
-                    android:id="@+id/input_edit_college"
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_edit_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Residential college"
-                    android:inputType="textCapWords" />
+                    android:hint="Residential college">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/input_edit_college"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords" />
+                </com.google.android.material.textfield.TextInputLayout>
 
                 <Button
                     android:id="@+id/button_save_profile"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/greenverse_green"
+                    android:minHeight="48dp"
                     android:text="Save Changes"
-                    android:textAllCaps="false" />
+                    android:textAllCaps="false"
+                    android:textColor="@android:color/white"
+                    app:cornerRadius="12dp" />
 
                 <Button
                     android:id="@+id/button_cancel_edit"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:minHeight="48dp"
                     android:text="Cancel"
-                    android:textAllCaps="false" />
+                    android:textAllCaps="false"
+                    android:textColor="@color/greenverse_green_dark"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/greenverse_green" />
 
             </LinearLayout>
 
             <Button
-                android:id="@+id/button_edit_profile"
+                android:id="@+id/button_view_ecorank"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
-                android:text="Edit Profile"
-                android:textAllCaps="false" />
+                android:backgroundTint="@color/greenverse_green"
+                android:minHeight="48dp"
+                android:text="View EcoRank &amp; Leaderboard"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_nav_ecorank"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconTint="@android:color/white" />
 
             <Button
-                android:id="@+id/button_logout"
+                android:id="@+id/button_edit_profile"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
+                android:minHeight="48dp"
+                android:text="Edit Profile"
+                android:textAllCaps="false"
+                android:textColor="@color/greenverse_green_dark"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/greenverse_green" />
+
+            <Button
+                android:id="@+id/button_logout"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:minHeight="48dp"
                 android:text="Log out"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textColor="@color/greenverse_text_secondary" />
 
         </LinearLayout>
 

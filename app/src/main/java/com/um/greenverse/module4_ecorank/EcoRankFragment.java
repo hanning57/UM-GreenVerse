@@ -32,7 +32,8 @@ import java.util.Locale;
 - Use the {@link EcoRankFragment#newInstance} factory method to
 - create an instance of this fragment.
  */
-public class EcoRankFragment extends Fragment {
+public class
+EcoRankFragment extends Fragment {
     private final FirebaseAuth auth= FirebaseAuth.getInstance();
     private final FirebaseFirestore db=FirebaseFirestore.getInstance();
 
